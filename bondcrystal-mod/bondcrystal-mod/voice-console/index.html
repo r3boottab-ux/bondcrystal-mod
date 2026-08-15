@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bond Crystal — Companion Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #0a0c15;
+    --panel: #12141f;
+    --panel-edge: #1e2233;
+    --cyan: #52d8c4;
+    --violet: #b48eff;
+    --gold: #e8b34c;
+    --ember: #f2734d;
+    --text: #e7e5dd;
+    --text-muted: #868ba0;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 50% 15%, #151a2b 0%, var(--void) 60%);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 20px 48px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  header { text-align: center; margin-bottom: 6px; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.22em; color: var(--text-muted); text-transform: uppercase; }
+  h1 {
+    font-family: 'Cinzel', serif; font-weight: 600; font-size: 30px; margin: 6px 0 2px; letter-spacing: 0.02em;
+    background: linear-gradient(120deg, var(--cyan), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .connbar { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ember); transition: background 0.3s; }
+  .dot.online { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .portnote { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); margin-bottom: 22px; }
+
+  .crystal-wrap { position: relative; width: 220px; height: 220px; margin-bottom: 18px; }
+  .crystal-halo { position: absolute; inset: -30px; border-radius: 50%; background: radial-gradient(circle, rgba(82,216,196,0.18), transparent 70%); filter: blur(4px); transition: background 0.4s ease; }
+  .crystal-wrap.listening .crystal-halo { background: radial-gradient(circle, rgba(82,216,196,0.4), transparent 70%); }
+  .crystal-wrap.thinking .crystal-halo { background: radial-gradient(circle, rgba(180,142,255,0.4), transparent 70%); }
+  .crystal-wrap.acting .crystal-halo { background: radial-gradient(circle, rgba(232,179,76,0.45), transparent 70%); }
+
+  svg#crystal { position: relative; width: 100%; height: 100%; animation: drift 9s ease-in-out infinite; }
+  @keyframes drift { 0%,100% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(4deg) translateY(-4px); } }
+  .crystal-wrap.listening svg#crystal { animation: pulseFast 1.1s ease-in-out infinite; }
+  .crystal-wrap.thinking svg#crystal { animation: spin 2.4s linear infinite; }
+  .crystal-wrap.acting svg#crystal { animation: pulseFast 0.5s ease-in-out infinite; }
+  @keyframes pulseFast { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .facet { fill: url(#gradCrystal); stroke: rgba(231,229,221,0.25); stroke-width: 0.6; transition: fill 0.4s; }
+
+  .state-label { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); min-height: 16px; margin-bottom: 22px; }
+
+  #talkBtn {
+    font-family: 'Cinzel', serif; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; color: var(--void);
+    background: linear-gradient(120deg, var(--cyan), var(--violet)); border: none; border-radius: 999px; padding: 16px 40px;
+    cursor: pointer; user-select: none; box-shadow: 0 0 0 1px var(--panel-edge), 0 8px 24px rgba(82,216,196,0.15);
+    transition: transform 0.12s ease, box-shadow 0.2s ease;
+  }
+  #talkBtn:active, #talkBtn.recording { transform: scale(0.97); box-shadow: 0 0 0 1px var(--cyan), 0 0 28px rgba(82,216,196,0.4); }
+  .hint { font-size: 12px; color: var(--text-muted); margin-top: 10px; text-align: center; }
+  kbd { font-family: 'JetBrains Mono', monospace; background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 4px; padding: 1px 6px; font-size: 11px; }
+
+  .log-panel { width: 100%; max-width: 640px; margin-top: 36px; background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 14px; overflow: hidden; }
+  .log-header { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); padding: 12px 18px; border-bottom: 1px solid var(--panel-edge); }
+  #log { max-height: 320px; overflow-y: auto; padding: 8px 18px 18px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.7; }
+  .row { padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.05); }
+  .row:last-child { border-bottom: none; }
+  .tag { display: inline-block; min-width: 62px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .tag.you { color: var(--gold); }
+  .tag.companion { color: var(--cyan); }
+  .tag.err { color: var(--ember); }
+  .row .msg { color: var(--text); }
+  #log::-webkit-scrollbar { width: 8px; }
+  #log::-webkit-scrollbar-thumb { background: var(--panel-edge); border-radius: 4px; }
+
+  #settings { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); margin-top: 14px; }
+  #settings input { background: var(--panel); border: 1px solid var(--panel-edge); color: var(--text); border-radius: 6px; padding: 3px 6px; width: 60px; font-family: inherit; font-size: inherit; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Companion Console</div>
+  <h1>Bond Crystal</h1>
+</header>
+<div class="connbar"><span class="dot" id="connDot"></span><span id="connText">checking mod connection…</span></div>
+<div class="portnote">Talking to Minecraft on port <input id="portInput" type="number" value="8642" style="width:70px;background:var(--panel);border:1px solid var(--panel-edge);color:var(--text);border-radius:6px;padding:2px 6px;font-family:inherit;"></div>
+
+<div class="crystal-wrap" id="crystalWrap">
+  <div class="crystal-halo"></div>
+  <svg id="crystal" viewBox="0 0 200 200">
+    <defs>
+      <linearGradient id="gradCrystal" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#52d8c4" stop-opacity="0.55"/>
+        <stop offset="100%" stop-color="#b48eff" stop-opacity="0.55"/>
+      </linearGradient>
+    </defs>
+    <polygon class="facet" points="100,15 150,60 130,150 70,150 50,60"/>
+    <polygon class="facet" points="100,15 150,60 100,95" opacity="0.85"/>
+    <polygon class="facet" points="100,15 50,60 100,95" opacity="0.65"/>
+    <polygon class="facet" points="50,60 100,95 70,150" opacity="0.5"/>
+    <polygon class="facet" points="150,60 130,150 100,95" opacity="0.5"/>
+  </svg>
+</div>
+
+<div class="state-label" id="stateLabel">idle</div>
+
+<button id="talkBtn">Hold to speak</button>
+<div class="hint">Hold the button (or press &amp; hold <kbd>space</kbd>) and talk. Release when done.</div>
+
+<div class="log-panel">
+  <div class="log-header">Session Log</div>
+  <div id="log"></div>
+</div>
+
+<script>
+  const logEl = document.getElementById('log');
+  const talkBtn = document.getElementById('talkBtn');
+  const crystalWrap = document.getElementById('crystalWrap');
+  const stateLabel = document.getElementById('stateLabel');
+  const connDot = document.getElementById('connDot');
+  const connText = document.getElementById('connText');
+  const portInput = document.getElementById('portInput');
+
+  function endpoint() { return `http://localhost:${portInput.value}/command`; }
+
+  function addRow(tag, tagClass, html) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<span class="tag ${tagClass}">${tag}</span><span class="msg">${html}</span>`;
+    logEl.appendChild(row);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function setState(mode, label) {
+    crystalWrap.className = 'crystal-wrap' + (mode ? ' ' + mode : '');
+    stateLabel.textContent = label || mode || 'idle';
+  }
+
+  function speak(text) {
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.02;
+    speechSynthesis.speak(u);
+  }
+
+  async function sendCommand(text) {
+    if (!text.trim()) return;
+    addRow('you', 'you', text);
+    setState('thinking', 'thinking');
+    try {
+      const res = await fetch(endpoint(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      const data = await res.json();
+      connDot.classList.add('online');
+      connText.textContent = 'connected to Minecraft';
+      addRow(data.ok ? 'companion' : 'error', data.ok ? 'companion' : 'err', data.reply);
+      if (data.ok) speak(data.reply);
+    } catch (err) {
+      connDot.classList.remove('online');
+      connText.textContent = "can't reach the mod - is Minecraft running with Bond Crystal loaded?";
+      addRow('error', 'err', 'Connection failed: ' + err.message);
+    }
+    setState('idle', 'idle');
+  }
+
+  // --- Speech recognition (push to talk) ---
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let recognizing = false;
+
+  if (SR) {
+    recognition = new SR();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+    recognition.onresult = (e) => {
+      const text = Array.from(e.results).map(r => r[0].transcript).join(' ');
+      sendCommand(text);
+    };
+    recognition.onerror = (e) => addRow('error', 'err', 'Mic error: ' + e.error);
+  } else {
+    stateLabel.textContent = 'speech recognition unsupported — use Chrome';
+  }
+
+  function startTalk() {
+    if (!recognition || recognizing) return;
+    recognizing = true;
+    talkBtn.classList.add('recording');
+    setState('listening', 'listening');
+    try { recognition.start(); } catch (_) {}
+  }
+  function stopTalk() {
+    if (!recognition || !recognizing) return;
+    recognizing = false;
+    talkBtn.classList.remove('recording');
+    try { recognition.stop(); } catch (_) {}
+  }
+
+  talkBtn.addEventListener('mousedown', startTalk);
+  talkBtn.addEventListener('mouseup', stopTalk);
+  talkBtn.addEventListener('mouseleave', () => { if (recognizing) stopTalk(); });
+  talkBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startTalk(); });
+  talkBtn.addEventListener('touchend', (e) => { e.preventDefault(); stopTalk(); });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && !e.repeat && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); startTalk(); }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); stopTalk(); }
+  });
+
+  connText.textContent = 'ready — say something to connect';
+</script>
+</body>
+</html>
